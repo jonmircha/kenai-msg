@@ -7,6 +7,19 @@ y el proyecto sigue [Versionado Semántico](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- **README compacto.** Pasa de 674 a 137 líneas: qué es, instalación, estructura,
+  primera página y despliegue. El manual completo vive solo en `content/acerca.md`
+  (en `/acerca`), y el README lo enlaza en lugar de repetirlo.
+
+### Fixed
+
+- **Documentación desactualizada.** Mermaid viene incluido en el repositorio (11.15.0)
+  desde la v1.0.0, pero el README y `acerca.md` pedían descargarlo aparte. La
+  personalización mostraba los colores de antes de la v1.0.1: ahora remite a
+  `assets/styles.css`. El badge del README marcaba la versión 1.0.0.
+
 ## [1.0.1] - 2026-11-11
 
 ### Changed

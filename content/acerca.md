@@ -120,7 +120,7 @@ kenai-msg/
 │   ├── js/
 │   │   ├── prism.js            # Resaltado de sintaxis (Prism 1.30.0)
 │   │   ├── mermaid-init.js     # Inicializador de Mermaid (auto-hospedado)
-│   │   └── mermaid.min.js      # Runtime de Mermaid (colócalo tú)
+│   │   └── mermaid.min.js      # Runtime de Mermaid (incluido)
 │   ├── main.js
 │   └── styles.css
 ├── content/                    # Contenido del sitio
@@ -302,7 +302,7 @@ flowchart TD
   E --> F
 ```
 
-El render ocurre en el navegador mediante el runtime de Mermaid, cargado de forma **auto-hospedada** (sin CDN). Para activarlo, descarga `dist/mermaid.min.js` desde [github.com/mermaid-js/mermaid](https://github.com/mermaid-js/mermaid) y colócalo en `assets/js/mermaid.min.js`.
+El render ocurre en el navegador mediante el runtime de Mermaid, que viene incluido en `assets/js/mermaid.min.js` (Mermaid 11.15.0) y se sirve **auto-hospedado** (sin CDN). Para actualizarlo, reemplázalo por el `dist/mermaid.min.js` de [github.com/mermaid-js/mermaid](https://github.com/mermaid-js/mermaid).
 
 **Carga diferida en dos niveles** — las páginas sin diagramas no descargan nada de Mermaid:
 
@@ -504,19 +504,9 @@ location ~ ^/(app|content)/ { deny all; return 403; }
 
 ## 🎨 Personalización
 
-Edita `assets/styles.css` para personalizar las variables CSS en `:root`:
-
-```css
-:root {
-  --color-primary: #e7562e;
-  --color-secondary: #2c3e50;
-  --color-accent: #27ae60;
-  --color-text: #333333;
-  --color-bg: #ffffff;
-  --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto;
-  --max-width: 75rem;
-}
-```
+- **La marca**: edita las variables `:root` de `assets/styles.css` (colores, fuentes y anchos; trae la paleta kEnAi) y reemplaza `img/favicon.png` e `img/kEnAi.png`, el imagotipo del header.
+- **Un layout nuevo**: crea `app/layouts/nombre.php` y pídelo en el FrontMatter con `layout: nombre`.
+- **Un partial nuevo**: crea `app/partials/nombre.php` y úsalo con `<?php partial('nombre'); ?>`.
 
 ---
 

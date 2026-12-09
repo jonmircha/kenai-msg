@@ -13,6 +13,10 @@ two-folder build model). Do not add a static-export/build pipeline.
 
 Requires PHP 8.0+ (`str_starts_with`, `str_ends_with`, `str_contains`).
 
+**Read [MEMORY.md](MEMORY.md) before a structural change**: current state, pending
+items and the dated reason behind each decision. **Git**: work directly on `main`;
+commit only when Jonathan asks, and he always does the push.
+
 ## Commands
 
 ```bash
@@ -91,12 +95,16 @@ like Apache (serve static files, block `app/`+`content/`, route the rest to
 - **`?>` inside a `//` line comment closes the PHP block** (it does NOT inside
   `/* */`). This has bitten this codebase — never write `?>` in a single-line
   comment.
-- **`README.md` and `content/acerca.md` are kept in sync** — acerca.md is the
-  on-site docs, rendered live by MarKenai. When editing it, avoid nested triple
-  backticks (use a 4-backtick fence to show literal ```` ```mermaid ```` syntax).
+- **`README.md` is the short entry point; `content/acerca.md` is the full manual**
+  (the on-site docs, rendered live by MarKenai at `/acerca`). They are **not** kept
+  in sync anymore (since 2026-12-08): details —helpers, MarKenai syntax, SEO,
+  sitemap, security— live only in acerca.md, and the README links to it. When
+  editing acerca.md, avoid nested triple backticks (use a 4-backtick fence to show
+  literal ```` ```mermaid ```` syntax).
 - **Mermaid is self-hosted**: the layout only emits the loader script when the page
   rendered a real `<pre class="mermaid">`, and `assets/js/mermaid-init.js` only
-  fetches the heavy `assets/js/mermaid.min.js` (user-supplied) when diagrams exist.
+  fetches the heavy `assets/js/mermaid.min.js` (vendored, Mermaid 11.15.0) when
+  diagrams exist.
   Keep the CSP strict (`script-src 'self'`); do not add CDNs. Prefer self-hosting
   over CDN generally (Prism is also vendored locally).
 - **`content/` stays at the top level** (not under `app/`) by intention: the engine
