@@ -1,113 +1,115 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guía para Claude Code (claude.ai/code) al trabajar en este repositorio.
 
-## What this is
+## Qué es esto
 
-**kEnAi MSG — Minimalist Site Generator.** Vanilla PHP (8.0+), **zero third-party
-dependencies**. Despite the "Generator" name it is **not** a static site generator:
-there is **no build step and no `src/`→`build/` split**. It renders HTML
-**dynamically on each request** from a single project folder. This is a deliberate
-design choice (the author moved away from Eleventy/Astro precisely to avoid the
-two-folder build model). Do not add a static-export/build pipeline.
+**kEnAi MSG — Minimalist Site Generator.** PHP vanilla (8.0+), **sin dependencias de
+terceros**. Aunque se llame «Generator», **no** es un generador de sitios estáticos:
+**no hay paso de build ni división `src/`→`build/`**. Renderiza el HTML **al vuelo en
+cada petición** desde una sola carpeta. Es una decisión de diseño deliberada (el autor
+dejó Eleventy y Astro justo para no tener el modelo de dos carpetas con build). No
+agregues un exportador estático ni un pipeline de build.
 
-Requires PHP 8.0+ (`str_starts_with`, `str_ends_with`, `str_contains`).
+Requiere PHP 8.0+ (`str_starts_with`, `str_ends_with`, `str_contains`).
 
-**Read [MEMORY.md](MEMORY.md) before a structural change**: current state, pending
-items and the dated reason behind each decision. **Git**: work directly on `main`;
-commit only when Jonathan asks, and he always does the push.
+**Lee [MEMORY.md](MEMORY.md) antes de un cambio estructural**: el estado actual, los
+pendientes y el porqué de cada decisión, con su fecha. **Git**: se trabaja directo en
+`main`; el commit, solo cuando Jonathan lo pide, y el push lo hace siempre él.
 
-## Commands
+## Comandos
 
 ```bash
-# Dev server — MUST use router.php (see below), not bare `php -S`
+# Servidor de desarrollo — usa router.php (ver abajo), no 'php -S' pelón
 php -S localhost:8084 router.php
 
-# Dev with errors shown + drafts/scheduled posts visible in listings
+# Desarrollo con errores visibles y borradores/programados en los listados
 APP_DEBUG=1 php -S localhost:8084 router.php
 
-# Syntax-check a PHP file (there is no test framework or linter config)
-php -l path/to/file.php
+# Comprobar la sintaxis de un archivo PHP (no hay tests ni configuración de linter)
+php -l ruta/al/archivo.php
 ```
 
-There are **no automated tests, no build, no composer/npm**. Verification is done by
-running the dev server and `curl`-ing routes. When changing security-relevant
-behavior (`.htaccess`, directory blocking), verify against real **Apache** —
-`php -S` ignores `.htaccess`. The deployment target is Apache (the root `.htaccess`
-is the front controller); `router.php` only exists to make the PHP dev server behave
-like Apache (serve static files, block `app/`+`content/`, route the rest to
-`index.php`).
+**No hay tests automáticos, ni build, ni composer/npm.** La verificación es levantar el
+servidor de desarrollo y hacer `curl` a las rutas. Si cambias algo de seguridad
+(`.htaccess`, bloqueo de directorios), verifícalo contra un **Apache** real: `php -S`
+ignora el `.htaccess`. El destino de despliegue es Apache (el `.htaccess` de la raíz es
+el front controller); `router.php` solo existe para que el servidor de desarrollo de PHP
+se comporte como Apache (sirve los estáticos, bloquea `app/` y `content/` y enruta el
+resto a `index.php`).
 
-## Request flow (read these together to understand the whole)
+## El recorrido de una petición (se leen juntos para entender el todo)
 
-1. **`.htaccess`** (Apache) or **`router.php`** (dev) → everything that isn't a real
-   static file goes to **`index.php`** (front controller). `app/` and `content/` are
-   blocked from direct HTTP access.
-2. **`index.php`**: sets `$debug` from `APP_DEBUG`, sends security headers (CSP etc.),
-   normalizes `$uri`, then dispatches:
-   - **Special dynamic routes** (generate output + `exit`, no layout): `/sitemap.xml`,
-     `/feed.xml`, `/robots.txt`.
-   - **Friendly routes**: `/categorias/<tag>` → `content/categorias.php` (sets
-     `$_GET['tag']`); `/blog/page/N` → `content/blog.php` (sets `$_GET['page']`).
-   - **Default**: resolves `content/<uri>.{md,html,php}`, **confined to `content/`
-     via `realpath()`** (path-traversal guard).
-3. **`app/core/ContentFile.php`** splits YAML frontmatter from the body
-   (`splitFrontMatter()` is the single source of frontmatter parsing). `{{ var }}`
-   interpolation runs **only for `.md`/`.html`** (never `.php`).
-4. **Render by extension**: `.md` → **MarKenai** (`setSafeMode(false)`); `.php` →
-   `renderTemplate()` (cached `include` from `app/cache/`, **never `eval`**); `.html`
-   → raw.
-5. **Layout** (`app/layouts/page.php` or `post.php`, chosen by frontmatter `layout`,
-   name-validated) wraps the content and pulls in `app/partials/` (`metatags`,
-   `header`, `footer`, `search`).
+1. **`.htaccess`** (Apache) o **`router.php`** (desarrollo) → todo lo que no sea un
+   archivo estático real va a **`index.php`** (front controller). `app/` y `content/`
+   están bloqueados para el acceso HTTP directo.
+2. **`index.php`**: define `$debug` a partir de `APP_DEBUG`, manda las cabeceras de
+   seguridad (CSP, etc.), normaliza `$uri` y despacha:
+   - **Rutas dinámicas especiales** (generan la salida y hacen `exit`, sin layout):
+     `/sitemap.xml`, `/feed.xml`, `/robots.txt`.
+   - **Rutas amigables**: `/categorias/<tag>` → `content/categorias.php` (define
+     `$_GET['tag']`); `/blog/page/N` → `content/blog.php` (define `$_GET['page']`).
+   - **Por defecto**: resuelve `content/<uri>.{md,html,php}`, **confinado a
+     `content/` con `realpath()`** (la defensa contra _path traversal_).
+3. **`app/core/ContentFile.php`** separa el FrontMatter YAML del cuerpo
+   (`splitFrontMatter()` es el único lugar donde se lee el FrontMatter). La
+   interpolación `{{ var }}` corre **solo en `.md` y `.html`** (nunca en `.php`).
+4. **Render por extensión**: `.md` → **MarKenai** (`setSafeMode(false)`); `.php` →
+   `renderTemplate()` (`include` cacheado desde `app/cache/`, **nunca `eval`**);
+   `.html` → tal cual.
+5. **Layout** (`app/layouts/page.php` o `post.php`, según el `layout` del FrontMatter,
+   con el nombre validado): envuelve el contenido y trae los parciales de
+   `app/partials/` (`metatags`, `header`, `footer`, `search`).
 
-## Key pieces
+## Piezas clave
 
-- **`app/core/MarKenai.php`** — the custom Markdown parser (replaced Parsedown,
-  which was deleted). GFM-ish: headings with unique IDs, fenced code (`language-*`
-  for Prism), Mermaid (`<pre class="mermaid">`), tables, task lists, footnote-free
-  GFM, emoji, safe mode, URL sanitization (always blocks `javascript:`/`data:`).
-- **`app/core/helpers.php`** — content queries + generators. Items returned by
-  `getCollection()`/`getAllSiteContent()`/`getAllPosts()` have shape
-  `['url', 'data' => <frontmatter>, 'filepath']`. Also: `isPublished()`
-  (draft/future-date gating), `paginate()`, `loadSiteConfig()`,
-  `renderSitemap()`/`renderFeed()`/`renderRobots()`. Memoized per-request via a
-  `static` cache in `getAllSiteContent()`.
-- **`app/config/site.yml`** — `url` is **optional**: if unset it's auto-derived from
-  the request (set it explicitly in production for stable canonical URLs). Also
-  `ogImage`, `twitter`, `perPage`.
+- **`app/core/MarKenai.php`** — el parser de Markdown propio (reemplazó a Parsedown,
+  que se borró). GFM de uso común: encabezados con IDs únicos, código cercado
+  (`language-*` para Prism), Mermaid (`<pre class="mermaid">`), tablas, _task lists_,
+  emojis, _safe mode_ y saneo de URLs (siempre bloquea `javascript:` y `data:`). No
+  trae notas al pie.
+- **`app/core/helpers.php`** — consultas de contenido y generadores. Los items que
+  devuelven `getCollection()`, `getAllSiteContent()` y `getAllPosts()` tienen la forma
+  `['url', 'data' => <frontmatter>, 'filepath']`. También: `isPublished()` (filtra
+  borradores y fechas futuras), `paginate()`, `loadSiteConfig()` y
+  `renderSitemap()`/`renderFeed()`/`renderRobots()`. Se memoiza por petición con una
+  caché `static` en `getAllSiteContent()`.
+- **`app/config/site.yml`** — `url` es **opcional**: si falta, se deriva de la petición
+  (en producción, fíjala para tener URLs canónicas estables). También `ogImage`,
+  `twitter` y `perPage`.
 
-## Content authoring model
+## Cómo se escribe el contenido
 
-- Inside a **`.php` content template**, available scope is `$page` (keys: `meta`,
-  `filepath`, `uri`, `layout`, `base`, `site` — note: **no `content`**, that only
-  exists in layouts), `$site`, and all helper functions. Always escape output with
-  `htmlspecialchars`; filter/compare with the **raw** value, not the escaped one.
-- **Frontmatter optional fields**: `image` (social card), `draft: true` (hide from
-  listings/search/sitemap), `sitemap: false` (exclude from sitemap). Drafts and
-  future-`date` posts are hidden in production but shown when `APP_DEBUG` is on;
-  direct URL access is never blocked.
-- `$page['base']` (path prefix, host-agnostic) is for assets/internal links;
-  `$site['url']` is the absolute base for canonical/OG.
+- Dentro de una **plantilla de contenido `.php`** están disponibles `$page` (claves:
+  `meta`, `filepath`, `uri`, `layout`, `base`, `site`; ojo: **no trae `content`**, que
+  solo existe en los layouts), `$site` y todas las funciones helper. Escapa siempre la
+  salida con `htmlspecialchars`; filtra y compara con el valor **crudo**, no con el ya
+  escapado.
+- **Campos opcionales del FrontMatter**: `image` (imagen social), `draft: true` (lo
+  oculta de listados, búsqueda y sitemap) y `sitemap: false` (lo saca del sitemap).
+  Los borradores y las fechas futuras se ocultan en producción y se muestran con
+  `APP_DEBUG`; el acceso directo por URL nunca se bloquea.
+- `$page['base']` (el prefijo de ruta, independiente del host) es para los assets y
+  los enlaces internos; `$site['url']` es la base absoluta para la canónica y Open
+  Graph.
 
-## Conventions / gotchas
+## Convenciones y trampas
 
-- **`?>` inside a `//` line comment closes the PHP block** (it does NOT inside
-  `/* */`). This has bitten this codebase — never write `?>` in a single-line
-  comment.
-- **`README.md` is the short entry point; `content/acerca.md` is the full manual**
-  (the on-site docs, rendered live by MarKenai at `/acerca`). They are **not** kept
-  in sync anymore (since 2026-12-08): details —helpers, MarKenai syntax, SEO,
-  sitemap, security— live only in acerca.md, and the README links to it. When
-  editing acerca.md, avoid nested triple backticks (use a 4-backtick fence to show
-  literal ```` ```mermaid ```` syntax).
-- **Mermaid is self-hosted**: the layout only emits the loader script when the page
-  rendered a real `<pre class="mermaid">`, and `assets/js/mermaid-init.js` only
-  fetches the heavy `assets/js/mermaid.min.js` (vendored, Mermaid 11.15.0) when
-  diagrams exist.
-  Keep the CSP strict (`script-src 'self'`); do not add CDNs. Prefer self-hosting
-  over CDN generally (Prism is also vendored locally).
-- **`content/` stays at the top level** (not under `app/`) by intention: the engine
-  is self-contained in `app/`; `content/` is the author's data.
-- Errors: production hides them (logged via `error_log`); `APP_DEBUG=1` shows them.
-  The top-level `catch` is `\Throwable` and scrubs output buffers.
+- **Un `?>` dentro de un comentario `//` cierra el bloque PHP** (dentro de `/* */`
+  no). Ya ha mordido a este código: nunca escribas `?>` en un comentario de una línea.
+- **`README.md` es la entrada corta; `content/acerca.md`, el manual completo** (la
+  documentación del sitio, que MarKenai renderiza en vivo en `/acerca`). **Ya no se
+  mantienen iguales** (desde el 2026-12-08): el detalle —helpers, sintaxis de
+  MarKenai, SEO, sitemap, seguridad— vive solo en `acerca.md`, y el README lo enlaza.
+  Al editar `acerca.md`, evita los triples acentos graves anidados (usa una cerca de
+  cuatro para mostrar la sintaxis literal de ```` ```mermaid ````).
+- **Mermaid es auto-hospedado**: el layout solo emite el script de carga si la página
+  renderizó un `<pre class="mermaid">` real, y `assets/js/mermaid-init.js` solo baja el
+  pesado `assets/js/mermaid.min.js` (incluido en el repo, Mermaid 11.15.0) cuando hay
+  diagramas. Mantén la CSP estricta (`script-src 'self'`) y no agregues CDNs: en
+  general, auto-hospedar gana sobre un CDN (Prism también está vendorizado).
+- **`content/` se queda en la raíz** (no dentro de `app/`), a propósito: el motor es
+  autocontenido en `app/`, y `content/` son los datos del autor.
+- **Errores**: en producción se ocultan (se registran con `error_log`); con
+  `APP_DEBUG=1` se muestran. El `catch` de nivel superior es `\Throwable` y limpia los
+  búferes de salida.
